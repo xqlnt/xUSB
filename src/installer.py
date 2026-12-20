@@ -11,6 +11,8 @@ import config
 
 PYTHON_VERSION = "3.13.5"
 GET_PIP_URL = "https://bootstrap.pypa.io/get-pip.py"
+RUSTUP_URL = ("https://static.rust-lang.org/rustup/dist/"
+              "x86_64-pc-windows-gnu/rustup-init.exe")
 HEADERS = {"User-Agent": "DEV-USB"}
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # no console flash from the GUI
 
@@ -39,6 +41,38 @@ def github_asset(repo, suffix, prefix=""):
     raise RuntimeError(f"No '{prefix}*{suffix}' file in the latest release of {repo}")
 
 
+def json_from(url):
+    with open_url(url) as response:
+        return json.load(response)
+
+
+def java_url():
+    """Latest Temurin 21 JDK zip, as a stable GitHub release link."""
+    releases = json_from("https://api.adoptium.net/v3/assets/latest/21/hotspot"
+                         "?architecture=x64&image_type=jdk&os=windows")
+    for release in releases:
+        link = release["binary"]["package"]["link"]
+        if link.endswith(".zip"):
+            return link
+    raise RuntimeError("No Temurin JDK 21 zip found")
+
+
+def node_url():
+    for release in json_from("https://nodejs.org/dist/index.json"):
+        if release.get("lts") and "win-x64-zip" in release["files"]:
+            version = release["version"]
+            return f"https://nodejs.org/dist/{version}/node-{version}-win-x64.zip"
+    raise RuntimeError("No Node.js LTS release found")
+
+
+def go_url():
+    for release in json_from("https://go.dev/dl/?mode=json"):
+        for file in release["files"]:
+            if (file["os"], file["arch"], file["kind"]) == ("windows", "amd64", "archive"):
+                return "https://go.dev/dl/" + file["filename"]
+    raise RuntimeError("No Go release found")
+
+
 def download_url(key):
     if key == "python":
         return (f"https://www.python.org/ftp/python/{PYTHON_VERSION}/"
@@ -53,6 +87,14 @@ def download_url(key):
         return github_asset("Kitware/CMake", "windows-x86_64.zip")
     if key == "ninja":
         return github_asset("ninja-build/ninja", "ninja-win.zip")
+    if key == "java":
+        return java_url()
+    if key == "node":
+        return node_url()
+    if key == "go":
+        return go_url()
+    if key == "rust":
+        return RUSTUP_URL
     return github_asset("ungoogled-software/ungoogled-chromium-windows",
                         "windows_x64.zip")
 
@@ -132,6 +174,70 @@ def remember(key, url):
     config.save(settings)
 
 
+def run_logged(command, env=None, cwd=None):
+    """Run a program and pass its output lines to emit()."""
+    process = subprocess.Popen(command, env=env, cwd=cwd, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               creationflags=NO_WINDOW)
+    for line in process.stdout:
+        line = line.rstrip()
+        if line:
+            emit("  " + line)
+    return process.wait()
+
+
+def rust_env():
+    folder = config.BIN / "rust"
+    return dict(os.environ, RUSTUP_HOME=str(folder / "rustup"),
+                CARGO_HOME=str(folder / "cargo"),
+                PATH=os.pathsep.join([str(folder / "cargo" / "bin"),
+                                      str(config.BIN / "mingw" / "bin"),
+                                      os.environ.get("PATH", "")]))
+
+
+CARGO_CONFIG = """# Written by DEV-USB: link with Rust's own MinGW libraries, so the
+# w64devkit gcc is enough (it has no libgcc_eh).
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-self-contained=yes"]
+"""
+
+
+def write_cargo_config():
+    path = config.BIN / "rust" / "cargo" / "config.toml"
+    if not path.exists():  # never overwrite the user's own settings
+        path.write_text(CARGO_CONFIG, encoding="utf-8")
+
+
+def install_rust(installed, update):
+    """rustup installs into bin/rust; nothing is added to the PC's PATH or registry."""
+    rustup = config.BIN / "rust" / "cargo" / "bin" / "rustup.exe"
+    try:
+        if installed:
+            emit("Updating Rust")
+            ok = run_logged([str(rustup), "update"], env=rust_env()) == 0
+        else:
+            emit("Installing Rust (GNU toolchain; needs the C/C++ toolchain to link)")
+            downloads = config.BIN / "_downloads"
+            downloads.mkdir(parents=True, exist_ok=True)
+            setup_exe = downloads / "rustup-init.exe"
+            try:
+                download(RUSTUP_URL, setup_exe)
+                (config.BIN / "rust").mkdir(exist_ok=True)
+                ok = run_logged([str(setup_exe), "-y", "--default-host",
+                                 "x86_64-pc-windows-gnu", "--profile", "minimal",
+                                 "--no-modify-path"], env=rust_env()) == 0
+            finally:
+                shutil.rmtree(downloads, ignore_errors=True)
+        ok = ok and config.is_installed("rust")
+        if ok:
+            write_cargo_config()
+    except Exception as error:
+        emit(f"  Failed: {error}")
+        return False
+    emit("  Done." if ok else "  Failed: rustup reported an error")
+    return ok
+
+
 def install(key, update=False):
     name = config.TOOLS[key][0]
     installed = config.is_installed(key)
@@ -142,6 +248,9 @@ def install(key, update=False):
         emit("Python is pinned to one version. Update its packages with "
              "getpkg --update --python")
         return True
+
+    if key == "rust":
+        return install_rust(installed, update)
 
     emit(f"{'Updating' if installed else 'Installing'} {name}")
     downloads = config.BIN / "_downloads"
