@@ -12,15 +12,15 @@ NEW_CONSOLE = 0x00000010 if os.name == "nt" else 0
 TERMINAL_SCRIPT = r"""@echo off
 rem Double-clicking runs this with cmd /c, which closes the window at the end.
 rem Reopen in a window that stays (cmd /k) and keeps the doskey commands.
-if not "%DEVUSB_TERMINAL%"=="1" (
-    set "DEVUSB_TERMINAL=1"
-    start "DEV-USB Terminal" cmd /k "%~f0"
+if not "%XUSB_TERMINAL%"=="1" (
+    set "XUSB_TERMINAL=1"
+    start "xUSB Terminal" cmd /k "%~f0"
     exit /b
 )
-title DEV-USB Terminal
+title xUSB Terminal
 set "ROOT=%~dp0"
 if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
-set "DEVUSB_ROOT=%ROOT%"
+set "XUSB_ROOT=%ROOT%"
 set "PATH=%ROOT%\bin\python;%ROOT%\bin\python\Scripts;%ROOT%\bin\git\cmd;%ROOT%\bin\mingw\bin;%ROOT%\bin\cmake\bin;%ROOT%\bin\ninja;%PATH%"
 set "HOME=%ROOT%\data\home"
 set "PYTHONNOUSERSITE=1"
@@ -45,7 +45,7 @@ doskey getrepo=git clone $*
 doskey getpkg=python "%ROOT%\lib\getpkg.py" $*
 doskey pkgs=python "%ROOT%\lib\getpkg.py" --list
 echo.
-echo  DEV-USB Terminal - repos, packages and build tools
+echo  xUSB Terminal - repos, packages and build tools
 echo.
 echo    getrepo ^<url^>              clone a repo into workspace
 echo    getpkg ^<name^>              install a Python package or a tool
@@ -99,7 +99,7 @@ def environment():
 def open_terminal():
     """A separate console for cloning repos and installing packages."""
     script = prepare()
-    env = dict(os.environ, DEVUSB_TERMINAL="1")  # already a console that stays open
+    env = dict(os.environ, XUSB_TERMINAL="1")  # already a console that stays open
     subprocess.Popen(f'cmd.exe /k "{script}"', cwd=config.ROOT, env=env,
                      creationflags=NEW_CONSOLE)
 

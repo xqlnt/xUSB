@@ -1,4 +1,4 @@
-"""DEV-USB menu."""
+"""xUSB menu."""
 import os
 import sys
 
@@ -10,7 +10,7 @@ import installer
 import launcher
 import system
 
-HEADER = "DEV-USB\nYour development environment.\n"
+HEADER = "xUSB\nYour development environment.\n"
 
 SETUP_MENU = """[1] Auto Setup
 [2] Custom Setup
@@ -52,7 +52,7 @@ def main():
         clear()
         print(HEADER)
         print(SETUP_MENU if show_setup else MAIN_MENU)
-        choice = input("dev-usb > ").strip()
+        choice = input("xusb > ").strip()
 
         if choice == "0":
             break

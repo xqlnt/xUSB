@@ -1,4 +1,4 @@
-"""DEV-USB window: install onto a USB drive, then launch the tools from it."""
+"""xUSB window: install onto a USB drive, then launch the tools from it."""
 import ctypes
 import os
 import queue
@@ -14,7 +14,7 @@ import installer
 import launcher
 import system
 
-FOLDER = "DEV-USB"
+FOLDER = "xUSB"
 GB = 1024 ** 3
 
 
@@ -49,7 +49,7 @@ def list_drives(show_all):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("DEV-USB")
+        self.title("xUSB")
         self.geometry("680x580")
         self.minsize(560, 460)
         self.events = queue.Queue()
@@ -67,7 +67,7 @@ class App(tk.Tk):
             self.frame.destroy()
         self.frame = ttk.Frame(self, padding=14)
         self.frame.pack(fill="both", expand=True)
-        ttk.Label(self.frame, text="DEV-USB",
+        ttk.Label(self.frame, text="xUSB",
                   font=("Segoe UI", 18, "bold")).pack(anchor="w")
 
     def poll(self):
@@ -107,6 +107,7 @@ class App(tk.Tk):
         row.pack(fill="x")
         self.drive_box = ttk.Combobox(row, state="readonly")
         self.drive_box.pack(side="left", fill="x", expand=True)
+        self.drive_box.bind("<<ComboboxSelected>>", lambda event: self.update_space())
         ttk.Button(row, text="Refresh", command=self.refresh_drives).pack(side="left", padx=(6, 0))
         self.show_all = tk.BooleanVar(value=False)
         ttk.Checkbutton(f, text="Show other drives too (never the system drive)",
@@ -118,9 +119,12 @@ class App(tk.Tk):
         self.choices = {}
         for number, (key, (name, _)) in enumerate(config.TOOLS.items()):
             self.choices[key] = tk.BooleanVar(value=key in config.DEFAULT)
-            ttk.Checkbutton(box, text=name, variable=self.choices[key]).grid(
+            ttk.Checkbutton(box, text=name, variable=self.choices[key],
+                            command=self.update_space).grid(
                 row=number // 2, column=number % 2, sticky="w", padx=(0, 24))
 
+        self.space_label = ttk.Label(f)
+        self.space_label.pack(anchor="w", pady=(8, 0))
         self.install_button = ttk.Button(f, text="Install", command=self.start_install)
         self.install_button.pack(anchor="w", pady=10)
         self.bar = ttk.Progressbar(f, maximum=100)
@@ -136,23 +140,45 @@ class App(tk.Tk):
             self.drive_box.current(0)
         else:
             self.drive_box.set("No USB drive found - plug one in and press Refresh")
+        self.update_space()
+
+    def selected_keys(self):
+        return [key for key, var in self.choices.items() if var.get()]
+
+    def update_space(self):
+        """Show how much room the chosen tools need on the chosen drive."""
+        index = self.drive_box.current()
+        if not hasattr(self, "space_label") or not self.space_label.winfo_exists():
+            return
+        needed = sum(config.SIZES[k][1] for k in self.selected_keys()) \
+            + config.SPACE_MARGIN_MB
+        text = f"The selected tools need about {needed / 1024:.1f} GB"
+        if 0 <= index < len(self.drives):
+            free = self.drives[index]["free"]
+            text += f"; the drive has {free / GB:.1f} GB free"
+            if needed * 1024 * 1024 > free:
+                text += " - not enough, untick something"
+        self.space_label.configure(text=text)
 
     def start_install(self):
         index = self.drive_box.current()
-        keys = [key for key, var in self.choices.items() if var.get()]
+        keys = self.selected_keys()
         if index < 0 or not self.drives:
-            messagebox.showwarning("DEV-USB", "Choose a USB drive first.")
+            messagebox.showwarning("xUSB", "Choose a USB drive first.")
             return
         if not keys:
-            messagebox.showwarning("DEV-USB", "Choose at least one tool.")
+            messagebox.showwarning("xUSB", "Choose at least one tool.")
             return
         drive = self.drives[index]
-        if drive["free"] < 1 * GB:
-            messagebox.showwarning("DEV-USB", "The drive has less than 1 GB free.")
+        need = sum(config.SIZES[k][1] for k in keys) + config.SPACE_MARGIN_MB
+        if need * 1024 * 1024 > drive["free"]:
+            messagebox.showwarning(
+                "xUSB", f"The selected tools need about {need / 1024:.1f} GB but the "
+                f"drive has {drive['free'] / GB:.1f} GB free. Untick some tools.")
             return
         target = Path(drive["root"]) / FOLDER
         if not messagebox.askyesno(
-                "DEV-USB",
+                "xUSB",
                 f"Download and install the selected tools into\n{target}\n\n"
                 "Nothing else on the drive is changed or deleted."):
             return
@@ -168,10 +194,10 @@ class App(tk.Tk):
             launcher.prepare()
             if getattr(sys, "frozen", False):
                 exe = Path(sys.executable).resolve()
-                copy = config.ROOT / "DEV-USB.exe"
+                copy = config.ROOT / "xUSB.exe"
                 if not copy.exists() or copy.resolve() != exe:
                     shutil.copy2(exe, copy)
-                self.events.put(("log", "Copied DEV-USB.exe to the drive."))
+                self.events.put(("log", "Copied xUSB.exe to the drive."))
         except Exception as error:
             self.events.put(("log", f"Failed: {error}"))
             ok = False
@@ -183,12 +209,12 @@ class App(tk.Tk):
         self.bar["value"] = 100 if ok else 0
         if config.has_install():
             if messagebox.askyesno(
-                    "DEV-USB",
+                    "xUSB",
                     ("Installed." if ok else "Some tools failed; the rest are installed.")
                     + "\n\nOpen the launcher now?"):
                 self.show_launcher()
         else:
-            messagebox.showerror("DEV-USB", "Nothing was installed. See the log.")
+            messagebox.showerror("xUSB", "Nothing was installed. See the log.")
 
     # -- launcher -----------------------------------------------------
     def show_launcher(self):

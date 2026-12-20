@@ -13,7 +13,7 @@ def info():
         f"OS:            {platform.system()} {platform.release()}",
         f"Machine:       {platform.machine()}",
         f"CPU cores:     {os.cpu_count()}",
-        f"DEV-USB path:  {config.ROOT}",
+        f"xUSB path:  {config.ROOT}",
         f"Drive space:   {usage.free / gb:.1f} GB free of {usage.total / gb:.1f} GB",
         "",
         "Tools:",

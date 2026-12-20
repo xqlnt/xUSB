@@ -6,4 +6,4 @@ data/
 workspace/
 # bin/ holds the tools downloaded onto the USB; only the exe is tracked
 bin/*
-!bin/DEV-USB.exe
+!bin/xUSB.exe

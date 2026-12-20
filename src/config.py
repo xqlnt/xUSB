@@ -1,4 +1,4 @@
-"""Paths and saved settings. Everything lives under one DEV-USB folder."""
+"""Paths and saved settings. Everything lives under one xUSB folder."""
 import json
 import os
 import sys
@@ -19,6 +19,16 @@ TOOLS = {
     "rust": ("Rust (rustup, GNU toolchain)", "rust/cargo/bin/cargo.exe"),
 }
 
+# Rough sizes in MB: (download, installed). The download is deleted after
+# unpacking, but the drive needs room for both while a tool is being set up.
+SIZES = {
+    "python": (12, 150), "git": (70, 1600), "notepadpp": (8, 50),
+    "browser": (180, 450), "mingw": (90, 800), "cmake": (50, 200),
+    "ninja": (1, 1), "java": (205, 400), "node": (41, 150),
+    "go": (80, 320), "rust": (250, 1200),
+}
+SPACE_MARGIN_MB = 300  # kept free for temporary files
+
 # Installed by default; the rest come later with `getpkg --tool NAME`.
 DEFAULT = ("python", "git", "notepadpp", "browser", "mingw")
 
@@ -31,8 +41,8 @@ ROOT = BIN = DATA = WORKSPACE = CONFIG_FILE = None
 
 def app_dir():
     """Folder of the exe (or of the project when run from source)."""
-    if os.environ.get("DEVUSB_ROOT"):  # set by the Repo / Package Terminal
-        return Path(os.environ["DEVUSB_ROOT"])
+    if os.environ.get("XUSB_ROOT"):  # set by the Repo / Package Terminal
+        return Path(os.environ["XUSB_ROOT"])
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent.parent
