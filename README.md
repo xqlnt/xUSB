@@ -1,8 +1,8 @@
-# DEV-USB
+# xUSB
 
 ## Overview
 
-DEV-USB is a portable development environment that runs directly
+xUSB is a portable development environment that runs directly
 from a USB drive without requiring system-wide installation or
 administrator privileges.
 
@@ -21,15 +21,38 @@ administrator privileges.
 
 ## Quick start
 
-1. Run `bin/DEV-USB.exe` on any Windows PC.
+1. Run `bin/xUSB.exe` on any Windows PC.
 2. Choose your USB drive, tick the tools you want and press **Install**.
-   Everything goes into a `DEV-USB` folder on the drive; nothing else on
+   Everything goes into a `xUSB` folder on the drive; nothing else on
    the drive is touched.
-3. From then on run `DEV-USB.exe` from the USB to launch the tools.
+3. From then on run `xUSB.exe` from the USB to launch the tools.
 
 The default selection is Python, Git, Notepad++, the browser and the
 C/C++ toolchain. CMake, Ninja, Java, Node.js, Go and Rust are optional:
 tick them in the installer window or add them later with `getpkg`.
+
+## Disk space
+
+The installer window shows how much room the ticked tools need and how
+much the chosen drive has, and will not start if it is not enough. Rough
+sizes once installed:
+
+| Tool                       | Installed |
+| -------------------------- | --------- |
+| Python (with pip)          | 0.15 GB   |
+| Git                        | 1.6 GB    |
+| Notepad++                  | 0.05 GB   |
+| Browser                    | 0.45 GB   |
+| C/C++ toolchain            | 0.8 GB    |
+| CMake / Ninja              | 0.2 GB    |
+| Java (JDK 21)              | 0.4 GB    |
+| Node.js                    | 0.15 GB   |
+| Go                         | 0.3 GB    |
+| Rust (clippy, rustfmt)     | 1.2 GB    |
+
+A tool is downloaded to a temporary file first, so leave about 0.3 GB
+extra. `getpkg` and **Update tools** make the same check before they
+download anything. Use a drive of 8 GB or more for everything.
 
 ## Repo / Package Terminal
 
@@ -67,13 +90,13 @@ Tool names:
 | `java`, `javac`, `jdk`                 | Eclipse Temurin JDK 21                        |
 | `node`, `npm`, `nodejs`                | Node.js LTS with npm                          |
 | `go`, `golang`                         | Go                                            |
-| `rust`, `cargo`, `rustc`, `rustup`     | Rust (rustup, GNU toolchain, minimal profile) |
+| `rust`, `cargo`, `rustc`, `rustup`     | Rust (rustup, GNU toolchain, with clippy and rustfmt) |
 | `git`, `npp`, `browser`                | Git, Notepad++, the browser                   |
 
 Rust uses the GNU toolchain so it links with the bundled gcc; install the
 C/C++ toolchain first. Nothing is added to the PC's `PATH` or registry:
 `JAVA_HOME`, `CARGO_HOME`, `GOPATH` and the npm folders all point into
-`DEV-USB/`. A Rust update runs `rustup update`. DEV-USB writes `cargo/config.toml` so `cargo build` links without extra setup.
+`xUSB/`. A Rust update runs `rustup update`. xUSB writes `cargo/config.toml` so `cargo build` links without extra setup.
 
 Notes:
 
@@ -90,14 +113,14 @@ Notes:
 - **Tools:** press **Update tools** in the launcher, or run
   `getpkg --update --tool`.
 - **Python packages:** `getpkg --update --python`.
-- **DEV-USB itself:** replace `DEV-USB.exe` on the drive with a newer
+- **xUSB itself:** replace `xUSB.exe` on the drive with a newer
   build. The terminal script and `getpkg` refresh themselves on the next start.
 
 ## Folder layout on the USB
 
 ```
-DEV-USB/
-  DEV-USB.exe     launcher
+xUSB/
+  xUSB.exe        launcher
   terminal.cmd    Repo / Package Terminal
   lib/            helper scripts used by getpkg
   bin/            python, git, notepadpp, browser, mingw, cmake, ninja,
@@ -113,7 +136,7 @@ build.bat
 ```
 
 Needs Python with Tkinter and `pip install pyinstaller`. The result is
-`dist/DEV-USB.exe`; copy it to `bin/` to keep the repo's copy current.
+`dist/xUSB.exe`; copy it to `bin/` to keep the repo's copy current.
 `start.bat` runs a plain text menu instead of the window, using the
 Python installed on the USB.
 
@@ -142,6 +165,6 @@ Developed by xqlnt.
 ---
 
 ```bash
-dev-usb:~$ echo "cool"
+xusb:~$ echo "cool"
 cool
 ```
