@@ -1,5 +1,6 @@
 """Paths and saved settings. Everything lives under one DEV-USB folder."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -9,13 +10,24 @@ TOOLS = {
     "git": ("Portable Git", "git/git-bash.exe"),
     "notepadpp": ("Notepad++", "notepadpp/notepad++.exe"),
     "browser": ("Web Browser", "browser/chrome.exe"),
+    "mingw": ("C/C++ toolchain (gcc, make)", "mingw/bin/gcc.exe"),
+    "cmake": ("CMake", "cmake/bin/cmake.exe"),
+    "ninja": ("Ninja", "ninja/ninja.exe"),
 }
+
+# Installed by default; the rest come later with `getpkg --tool NAME`.
+DEFAULT = ("python", "git", "notepadpp", "browser", "mingw")
+
+# Folders (relative to bin/) that hold programs; they all go on PATH.
+PATH_DIRS = ("python", "python/Scripts", "git/cmd", "mingw/bin", "cmake/bin", "ninja")
 
 ROOT = BIN = DATA = WORKSPACE = CONFIG_FILE = None
 
 
 def app_dir():
     """Folder of the exe (or of the project when run from source)."""
+    if os.environ.get("DEVUSB_ROOT"):  # set by the Repo / Package Terminal
+        return Path(os.environ["DEVUSB_ROOT"])
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent.parent
