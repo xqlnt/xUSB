@@ -2,7 +2,8 @@
 
     getpkg requests                 Python package (or a tool, if the name is one)
     getpkg --python requests flask  Python packages
-    getpkg --tool cmake             tools: cmake, ninja, gcc / make, git, npp, browser
+    getpkg --tool cmake java        tools: cmake, ninja, gcc / make, java, node, go, rust,
+                                    git, npp, browser
     getpkg --update                 update every package and tool
     getpkg --update --python        update Python packages only
     getpkg --update --tool cmake    update one tool
@@ -25,6 +26,10 @@ ALIASES = {
     "cmake": "cmake", "ninja": "ninja", "git": "git",
     "npp": "notepadpp", "notepad++": "notepadpp", "notepadpp": "notepadpp",
     "browser": "browser", "chromium": "browser",
+    "java": "java", "javac": "java", "jdk": "java",
+    "node": "node", "nodejs": "node", "npm": "node",
+    "go": "go", "golang": "go",
+    "rust": "rust", "rustc": "rust", "cargo": "rust", "rustup": "rust",
 }
 
 

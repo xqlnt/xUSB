@@ -28,6 +28,14 @@ set "PIP_CACHE_DIR=%ROOT%\data\pip-cache"
 if not exist "%HOME%" mkdir "%HOME%"
 if not exist "%ROOT%\workspace" mkdir "%ROOT%\workspace"
 rem exFAT does not record file owners, so trust the repos cloned into workspace.
+set "JAVA_HOME=%ROOT%\bin\java"
+set "RUSTUP_HOME=%ROOT%\bin\rust\rustup"
+set "CARGO_HOME=%ROOT%\bin\rust\cargo"
+set "GOPATH=%ROOT%\data\go"
+set "GOCACHE=%ROOT%\data\go-cache"
+set "NPM_CONFIG_PREFIX=%ROOT%\data\npm"
+set "NPM_CONFIG_CACHE=%ROOT%\data\npm-cache"
+set "PATH=%ROOT%\data\npm;%PATH%"
 set "GROOT=%ROOT:\=/%"
 set "GIT_CONFIG_COUNT=1"
 set "GIT_CONFIG_KEY_0=safe.directory"
@@ -42,7 +50,7 @@ echo.
 echo    getrepo ^<url^>              clone a repo into workspace
 echo    getpkg ^<name^>              install a Python package or a tool
 echo    getpkg --python ^<name^>     install a Python package
-echo    getpkg --tool ^<name^>       install a tool: cmake, ninja, gcc/make
+echo    getpkg --tool ^<name^>       install a tool: cmake, ninja, java, node, go, rust
 echo    getpkg --update [name]      update packages and tools
 echo    getpkg --list               show what is installed
 echo.
@@ -76,6 +84,12 @@ def environment():
     home.mkdir(parents=True, exist_ok=True)
     env["HOME"] = str(home)  # Git settings stay on the drive
     env["PYTHONNOUSERSITE"] = "1"  # never touch the PC's own Python packages
+    env.update(JAVA_HOME=str(config.BIN / "java"),
+               RUSTUP_HOME=str(config.BIN / "rust" / "rustup"),
+               CARGO_HOME=str(config.BIN / "rust" / "cargo"),
+               GOPATH=str(config.DATA / "go"), GOCACHE=str(config.DATA / "go-cache"),
+               NPM_CONFIG_PREFIX=str(config.DATA / "npm"),
+               NPM_CONFIG_CACHE=str(config.DATA / "npm-cache"))
     env["GIT_CONFIG_COUNT"] = "1"
     env["GIT_CONFIG_KEY_0"] = "safe.directory"
     env["GIT_CONFIG_VALUE_0"] = config.WORKSPACE.as_posix() + "/*"

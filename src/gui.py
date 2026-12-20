@@ -50,7 +50,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("DEV-USB")
-        self.geometry("640x520")
+        self.geometry("680x580")
         self.minsize(560, 460)
         self.events = queue.Queue()
         self.drives = []
@@ -116,9 +116,10 @@ class App(tk.Tk):
         box = ttk.LabelFrame(f, text="Install", padding=8)
         box.pack(fill="x")
         self.choices = {}
-        for key, (name, _) in config.TOOLS.items():
+        for number, (key, (name, _)) in enumerate(config.TOOLS.items()):
             self.choices[key] = tk.BooleanVar(value=key in config.DEFAULT)
-            ttk.Checkbutton(box, text=name, variable=self.choices[key]).pack(anchor="w")
+            ttk.Checkbutton(box, text=name, variable=self.choices[key]).grid(
+                row=number // 2, column=number % 2, sticky="w", padx=(0, 24))
 
         self.install_button = ttk.Button(f, text="Install", command=self.start_install)
         self.install_button.pack(anchor="w", pady=10)

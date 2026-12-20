@@ -13,13 +13,18 @@ TOOLS = {
     "mingw": ("C/C++ toolchain (gcc, make)", "mingw/bin/gcc.exe"),
     "cmake": ("CMake", "cmake/bin/cmake.exe"),
     "ninja": ("Ninja", "ninja/ninja.exe"),
+    "java": ("Java (Temurin JDK 21)", "java/bin/java.exe"),
+    "node": ("Node.js (with npm)", "node/node.exe"),
+    "go": ("Go", "go/bin/go.exe"),
+    "rust": ("Rust (rustup, GNU toolchain)", "rust/cargo/bin/cargo.exe"),
 }
 
 # Installed by default; the rest come later with `getpkg --tool NAME`.
 DEFAULT = ("python", "git", "notepadpp", "browser", "mingw")
 
 # Folders (relative to bin/) that hold programs; they all go on PATH.
-PATH_DIRS = ("python", "python/Scripts", "git/cmd", "mingw/bin", "cmake/bin", "ninja")
+PATH_DIRS = ("python", "python/Scripts", "git/cmd", "mingw/bin", "cmake/bin", "ninja",
+             "java/bin", "node", "go/bin", "rust/cargo/bin")
 
 ROOT = BIN = DATA = WORKSPACE = CONFIG_FILE = None
 
