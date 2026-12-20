@@ -14,7 +14,7 @@ administrator privileges.
 - Notepad++ (portable mode)
 - Portable web browser (ungoogled Chromium)
 - C/C++ toolchain installed by default: gcc, g++, make, gdb (w64devkit)
-- Add CMake, Ninja and more later with `getpkg`
+- Add CMake, Ninja, Java, Node.js, Go and Rust later with `getpkg`
 - Separate Repo / Package Terminal for cloning repos and installing packages
 - One-click update for tools; `getpkg --update` for packages
 - System information
@@ -28,12 +28,13 @@ administrator privileges.
 3. From then on run `DEV-USB.exe` from the USB to launch the tools.
 
 The default selection is Python, Git, Notepad++, the browser and the
-C/C++ toolchain. CMake and Ninja are optional (see `getpkg` below).
+C/C++ toolchain. CMake, Ninja, Java, Node.js, Go and Rust are optional:
+tick them in the installer window or add them later with `getpkg`.
 
 ## Repo / Package Terminal
 
 The **Repo / Package Terminal** button opens a separate console (or run
-`terminal.cmd`, double-click works too) with Python, Git, gcc, make, CMake and Ninja on `PATH`
+`terminal.cmd`, double-click works too) with every installed tool on `PATH`
 and all settings kept on the drive.
 
 | Command                       | What it does                                  |
@@ -52,12 +53,27 @@ Examples:
 ```
 getrepo https://github.com/xqlnt/xqlnt-Web.git
 getpkg --python requests flask
-getpkg --tool cmake ninja
+getpkg --tool cmake ninja java
+getpkg --tool rust
 getpkg --update
 ```
 
-Tool names: `gcc`, `g++`, `make`, `gdb` (all the C/C++ toolchain),
-`cmake`, `ninja`, `git`, `npp`, `browser`.
+Tool names:
+
+| Name                                   | Installs                                      |
+| -------------------------------------- | --------------------------------------------- |
+| `gcc`, `g++`, `make`, `gdb`, `mingw`   | C/C++ toolchain (w64devkit)                   |
+| `cmake`, `ninja`                       | CMake, Ninja                                  |
+| `java`, `javac`, `jdk`                 | Eclipse Temurin JDK 21                        |
+| `node`, `npm`, `nodejs`                | Node.js LTS with npm                          |
+| `go`, `golang`                         | Go                                            |
+| `rust`, `cargo`, `rustc`, `rustup`     | Rust (rustup, GNU toolchain, minimal profile) |
+| `git`, `npp`, `browser`                | Git, Notepad++, the browser                   |
+
+Rust uses the GNU toolchain so it links with the bundled gcc; install the
+C/C++ toolchain first. Nothing is added to the PC's `PATH` or registry:
+`JAVA_HOME`, `CARGO_HOME`, `GOPATH` and the npm folders all point into
+`DEV-USB/`. A Rust update runs `rustup update`. DEV-USB writes `cargo/config.toml` so `cargo build` links without extra setup.
 
 Notes:
 
@@ -84,8 +100,9 @@ DEV-USB/
   DEV-USB.exe     launcher
   terminal.cmd    Repo / Package Terminal
   lib/            helper scripts used by getpkg
-  bin/            python, git, notepadpp, browser, mingw, cmake, ninja
-  data/           settings, Git config, pip cache
+  bin/            python, git, notepadpp, browser, mingw, cmake, ninja,
+                  java, node, go, rust
+  data/           settings, Git config, pip, npm and Go caches
   workspace/      your repos and projects
 ```
 
