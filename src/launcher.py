@@ -10,6 +10,13 @@ import config
 NEW_CONSOLE = 0x00000010 if os.name == "nt" else 0
 
 TERMINAL_SCRIPT = r"""@echo off
+rem Double-clicking runs this with cmd /c, which closes the window at the end.
+rem Reopen in a window that stays (cmd /k) and keeps the doskey commands.
+if not "%DEVUSB_TERMINAL%"=="1" (
+    set "DEVUSB_TERMINAL=1"
+    start "DEV-USB Terminal" cmd /k "%~f0"
+    exit /b
+)
 title DEV-USB Terminal
 set "ROOT=%~dp0"
 if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
@@ -53,7 +60,7 @@ def prepare():
     """Write terminal.cmd and copy the helper scripts that getpkg needs."""
     config.ROOT.mkdir(parents=True, exist_ok=True)
     path = config.ROOT / "terminal.cmd"
-    path.write_text(TERMINAL_SCRIPT.replace("\n", "\r\n"), encoding="ascii")
+    path.write_bytes(TERMINAL_SCRIPT.replace("\n", "\r\n").encode("ascii"))
     lib = config.ROOT / "lib"
     lib.mkdir(exist_ok=True)
     for script in source_dir().glob("*.py"):
@@ -78,7 +85,8 @@ def environment():
 def open_terminal():
     """A separate console for cloning repos and installing packages."""
     script = prepare()
-    subprocess.Popen(f'cmd.exe /k "{script}"', cwd=config.ROOT,
+    env = dict(os.environ, DEVUSB_TERMINAL="1")  # already a console that stays open
+    subprocess.Popen(f'cmd.exe /k "{script}"', cwd=config.ROOT, env=env,
                      creationflags=NEW_CONSOLE)
 
 
