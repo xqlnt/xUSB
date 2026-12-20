@@ -1,4 +1,4 @@
-"""System information screen."""
+"""System information."""
 import os
 import platform
 import shutil
@@ -6,17 +6,24 @@ import shutil
 import config
 
 
-def show():
-    usage = shutil.disk_usage(config.ROOT)
+def info():
+    usage = shutil.disk_usage(config.ROOT if config.ROOT.exists() else config.ROOT.anchor)
     gb = 1024 ** 3
-    print("System Information\n")
-    print(f"OS:            {platform.system()} {platform.release()}")
-    print(f"Machine:       {platform.machine()}")
-    print(f"CPU cores:     {os.cpu_count()}")
-    print(f"Python:        {platform.python_version()}")
-    print(f"DEV-USB path:  {config.ROOT}")
-    print(f"Drive space:   {usage.free / gb:.1f} GB free of {usage.total / gb:.1f} GB")
-    print("\nTools:")
+    lines = [
+        f"OS:            {platform.system()} {platform.release()}",
+        f"Machine:       {platform.machine()}",
+        f"CPU cores:     {os.cpu_count()}",
+        f"DEV-USB path:  {config.ROOT}",
+        f"Drive space:   {usage.free / gb:.1f} GB free of {usage.total / gb:.1f} GB",
+        "",
+        "Tools:",
+    ]
     for key, (name, _) in config.TOOLS.items():
         status = "installed" if config.is_installed(key) else "missing"
-        print(f"  {name:<18}{status}")
+        lines.append(f"  {name:<18}{status}")
+    return "\n".join(lines)
+
+
+def show():
+    print("System Information\n")
+    print(info())
