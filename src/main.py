@@ -17,16 +17,17 @@ SETUP_MENU = """[1] Auto Setup
 [0] Exit
 """
 
-MAIN_MENU = """[1] Launch VS Code
+MAIN_MENU = """[1] Launch Notepad++
 [2] Python Shell
 [3] Git Terminal
 [4] Web Browser
 [5] System Information
 [6] Setup
+[7] Repo/Package Terminal
 [0] Exit
 """
 
-LAUNCHERS = {"1": "vscode", "2": "python", "3": "git", "4": "browser"}
+LAUNCHERS = {"1": "notepadpp", "2": "python", "3": "git", "4": "browser"}
 
 
 def clear():
@@ -60,9 +61,11 @@ def main():
         elif show_setup and choice == "2":
             custom_setup()
         elif not show_setup and choice in LAUNCHERS:
-            launcher.launch(LAUNCHERS[choice])
+            print(launcher.launch(LAUNCHERS[choice], inline=True))
         elif not show_setup and choice == "5":
             system.show()
+        elif not show_setup and choice == "7":
+            launcher.open_terminal()
         elif not show_setup and choice == "6":
             show_setup = True
             continue
