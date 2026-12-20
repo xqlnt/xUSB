@@ -13,7 +13,7 @@ PYTHON_VERSION = "3.13.5"
 GET_PIP_URL = "https://bootstrap.pypa.io/get-pip.py"
 RUSTUP_URL = ("https://static.rust-lang.org/rustup/dist/"
               "x86_64-pc-windows-gnu/rustup-init.exe")
-HEADERS = {"User-Agent": "DEV-USB"}
+HEADERS = {"User-Agent": "xUSB"}
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # no console flash from the GUI
 
 
@@ -174,6 +174,47 @@ def remember(key, url):
     config.save(settings)
 
 
+MB = 1024 * 1024
+
+
+def space_needed(keys):
+    """Bytes the drive needs to install these tools, margin included."""
+    keys = [k for k in keys if not config.is_installed(k)]
+    if not keys:
+        return 0
+    installed = sum(config.SIZES[k][1] for k in keys)
+    biggest_download = max(config.SIZES[k][0] for k in keys)
+    return (installed + biggest_download + config.SPACE_MARGIN_MB) * MB
+
+
+def free_space():
+    folder = config.ROOT
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    return shutil.disk_usage(folder).free
+
+
+def enough_space(keys):
+    """Report and return False when the drive cannot hold the tools."""
+    need, free = space_needed(keys), free_space()
+    if need > free:
+        emit(f"  Not enough space: about {need / 1024 / MB:.1f} GB needed, "
+             f"{free / 1024 / MB:.1f} GB free on {config.ROOT.anchor}")
+        return False
+    return True
+
+
+def enough_space_to_replace(key):
+    """An update keeps the old copy until the new one is ready."""
+    need = (config.SIZES[key][0] + config.SIZES[key][1] + config.SPACE_MARGIN_MB) * MB
+    if need > free_space():
+        emit(f"  Not enough space to update {config.TOOLS[key][0]}: "
+             f"about {need / 1024 / MB:.1f} GB needed, "
+             f"{free_space() / 1024 / MB:.1f} GB free")
+        return False
+    return True
+
+
 def run_logged(command, env=None, cwd=None):
     """Run a program and pass its output lines to emit()."""
     process = subprocess.Popen(command, env=env, cwd=cwd, text=True,
@@ -195,7 +236,7 @@ def rust_env():
                                       os.environ.get("PATH", "")]))
 
 
-CARGO_CONFIG = """# Written by DEV-USB: link with Rust's own MinGW libraries, so the
+CARGO_CONFIG = """# Written by xUSB: link with Rust's own MinGW libraries, so the
 # w64devkit gcc is enough (it has no libgcc_eh).
 [target.x86_64-pc-windows-gnu]
 rustflags = ["-C", "link-self-contained=yes"]
@@ -216,7 +257,7 @@ def install_rust(installed, update):
             emit("Updating Rust")
             ok = run_logged([str(rustup), "update"], env=rust_env()) == 0
         else:
-            emit("Installing Rust (GNU toolchain; needs the C/C++ toolchain to link)")
+            emit("Installing Rust with clippy and rustfmt (GNU toolchain; needs the C/C++ toolchain to link)")
             downloads = config.BIN / "_downloads"
             downloads.mkdir(parents=True, exist_ok=True)
             setup_exe = downloads / "rustup-init.exe"
@@ -225,6 +266,7 @@ def install_rust(installed, update):
                 (config.BIN / "rust").mkdir(exist_ok=True)
                 ok = run_logged([str(setup_exe), "-y", "--default-host",
                                  "x86_64-pc-windows-gnu", "--profile", "minimal",
+                                 "-c", "clippy", "-c", "rustfmt",
                                  "--no-modify-path"], env=rust_env()) == 0
             finally:
                 shutil.rmtree(downloads, ignore_errors=True)
@@ -249,6 +291,9 @@ def install(key, update=False):
              "getpkg --update --python")
         return True
 
+    if not enough_space([key] if not installed else []) or (
+            installed and not enough_space_to_replace(key)):
+        return False
     if key == "rust":
         return install_rust(installed, update)
 
