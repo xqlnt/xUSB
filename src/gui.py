@@ -117,7 +117,7 @@ class App(tk.Tk):
         box.pack(fill="x")
         self.choices = {}
         for key, (name, _) in config.TOOLS.items():
-            self.choices[key] = tk.BooleanVar(value=True)
+            self.choices[key] = tk.BooleanVar(value=key in config.DEFAULT)
             ttk.Checkbutton(box, text=name, variable=self.choices[key]).pack(anchor="w")
 
         self.install_button = ttk.Button(f, text="Install", command=self.start_install)
@@ -164,7 +164,7 @@ class App(tk.Tk):
     def install_worker(self, keys):
         try:
             ok = installer.setup(keys)
-            launcher.write_terminal_script()
+            launcher.prepare()
             if getattr(sys, "frozen", False):
                 exe = Path(sys.executable).resolve()
                 copy = config.ROOT / "DEV-USB.exe"
@@ -192,6 +192,10 @@ class App(tk.Tk):
     # -- launcher -----------------------------------------------------
     def show_launcher(self):
         self.switch()
+        try:
+            launcher.prepare()  # keeps terminal.cmd and getpkg current
+        except OSError:
+            pass
         f = self.frame
         ttk.Label(f, text=str(config.ROOT)).pack(anchor="w", pady=(0, 10))
         grid = ttk.Frame(f)
@@ -209,10 +213,13 @@ class App(tk.Tk):
                 row=number // 2, column=number % 2, sticky="ew", padx=4, pady=4, ipady=8)
         grid.columnconfigure((0, 1), weight=1)
 
-        missing = [key for key in config.TOOLS if not config.is_installed(key)]
-        if missing:
-            ttk.Button(f, text="Install missing tools", command=self.install_missing
-                       ).pack(anchor="w", pady=(8, 0))
+        actions = ttk.Frame(f)
+        actions.pack(fill="x", pady=(8, 0))
+        if [key for key in config.DEFAULT if not config.is_installed(key)]:
+            ttk.Button(actions, text="Install missing tools",
+                       command=self.install_missing).pack(side="left")
+        ttk.Button(actions, text="Update tools",
+                   command=self.update_tools).pack(side="left", padx=(6, 0))
         self.bar = ttk.Progressbar(f, maximum=100)
         self.bar.pack(fill="x", pady=(10, 0))
         self.log = tk.Text(f, height=10, state="disabled", wrap="word")
@@ -236,13 +243,19 @@ class App(tk.Tk):
         self.say(system.info())
 
     def install_missing(self):
-        keys = [key for key in config.TOOLS if not config.is_installed(key)]
+        keys = [key for key in config.DEFAULT if not config.is_installed(key)]
         self.say("")
-        threading.Thread(target=self.missing_worker, args=(keys,), daemon=True).start()
+        threading.Thread(target=self.tools_worker, args=(keys, False), daemon=True).start()
 
-    def missing_worker(self, keys):
-        installer.setup(keys)
-        self.events.put(("log", "Finished. Reopen the launcher to refresh."))
+    def update_tools(self):
+        keys = [key for key in config.TOOLS
+                if key != "python" and config.is_installed(key)]
+        self.say("")
+        threading.Thread(target=self.tools_worker, args=(keys, True), daemon=True).start()
+
+    def tools_worker(self, keys, update):
+        installer.setup(keys, update=update)
+        self.events.put(("log", "Finished. Python packages: getpkg --update --python"))
 
 
 if __name__ == "__main__":
