@@ -29,14 +29,14 @@ def open_url(url):
     return urllib.request.urlopen(request, timeout=60)
 
 
-def github_asset(repo, suffix):
+def github_asset(repo, suffix, prefix=""):
     """Return the download URL of the latest release asset ending in suffix."""
     with open_url(f"https://api.github.com/repos/{repo}/releases/latest") as response:
         release = json.load(response)
     for asset in release["assets"]:
-        if asset["name"].endswith(suffix):
+        if asset["name"].startswith(prefix) and asset["name"].endswith(suffix):
             return asset["browser_download_url"]
-    raise RuntimeError(f"No '{suffix}' file in the latest release of {repo}")
+    raise RuntimeError(f"No '{prefix}*{suffix}' file in the latest release of {repo}")
 
 
 def download_url(key):
@@ -47,6 +47,12 @@ def download_url(key):
         return github_asset("git-for-windows/git", "64-bit.7z.exe")
     if key == "notepadpp":
         return github_asset("notepad-plus-plus/notepad-plus-plus", "portable.x64.zip")
+    if key == "mingw":
+        return github_asset("skeeto/w64devkit", ".7z.exe", prefix="w64devkit-x64-")
+    if key == "cmake":
+        return github_asset("Kitware/CMake", "windows-x86_64.zip")
+    if key == "ninja":
+        return github_asset("ninja-build/ninja", "ninja-win.zip")
     return github_asset("ungoogled-software/ungoogled-chromium-windows",
                         "windows_x64.zip")
 
@@ -64,12 +70,12 @@ def download(url, destination):
 
 
 def extract(archive, target):
-    if archive.name.endswith(".exe"):  # PortableGit is a self-extracting archive
+    if archive.name.endswith(".exe"):  # Git and w64devkit are self-extracting 7z
         subprocess.run([str(archive), f"-o{target}", "-y"], check=True,
                        creationflags=NO_WINDOW)
-        return
-    with zipfile.ZipFile(archive) as zipped:
-        zipped.extractall(target)
+    else:
+        with zipfile.ZipFile(archive) as zipped:
+            zipped.extractall(target)
     # Some zips wrap everything in one folder; move its contents up.
     entries = list(target.iterdir())
     if len(entries) == 1 and entries[0].is_dir():
@@ -87,8 +93,9 @@ def enable_pip(downloads):
     script = downloads / "get-pip.py"
     download(GET_PIP_URL, script)
     emit("  Installing pip...")
+    env = dict(os.environ, PYTHONNOUSERSITE="1")
     subprocess.run([str(config.tool_path("python")), str(script),
-                    "--no-warn-script-location"], check=True, cwd=folder,
+                    "--no-warn-script-location"], check=True, cwd=folder, env=env,
                    creationflags=NO_WINDOW, stdout=subprocess.DEVNULL)
 
 
@@ -102,28 +109,73 @@ def after_install(key, downloads):
             emit(f"  pip could not be installed: {error}")
 
 
-def install(key):
+# Files and folders kept when a tool is updated (its own settings).
+KEEP = {
+    "notepadpp": ["config.xml", "shortcuts.xml", "session.xml", "stylers.xml",
+                  "contextMenu.xml", "userDefineLang.xml", "plugins", "backup"],
+}
+
+
+def copy_keep(key, old, new):
+    for name in KEEP.get(key, []):
+        source = old / name
+        if source.is_dir():
+            shutil.copytree(source, new / name, dirs_exist_ok=True)
+        elif source.is_file():
+            shutil.copy2(source, new / name)
+
+
+def remember(key, url):
+    settings = config.load()
+    settings.setdefault("versions", {})[key] = url
+    settings["setup_done"] = True
+    config.save(settings)
+
+
+def install(key, update=False):
     name = config.TOOLS[key][0]
-    if config.is_installed(key):
+    installed = config.is_installed(key)
+    if installed and not update:
         emit(f"{name} is already installed.")
         return True
+    if installed and key == "python":
+        emit("Python is pinned to one version. Update its packages with "
+             "getpkg --update --python")
+        return True
 
-    emit(f"Installing {name}")
+    emit(f"{'Updating' if installed else 'Installing'} {name}")
     downloads = config.BIN / "_downloads"
     target = config.BIN / key
     staging = config.BIN / f"_{key}"
-    archive = downloads / (f"{key}.7z.exe" if key == "git" else f"{key}.zip")
+    old = config.BIN / f"_{key}_old"
     try:
+        url = download_url(key)
+        if installed and config.load().get("versions", {}).get(key) == url:
+            emit("  Already up to date.")
+            return True
+        archive = downloads / (f"{key}.7z.exe" if url.lower().endswith(".exe")
+                               else f"{key}.zip")
         downloads.mkdir(parents=True, exist_ok=True)
         shutil.rmtree(staging, ignore_errors=True)
         staging.mkdir()
-        download(download_url(key), archive)
+        download(url, archive)
         emit("  Extracting...")
         extract(archive, staging)
-        shutil.rmtree(target, ignore_errors=True)
-        staging.rename(target)
+        if installed:
+            copy_keep(key, target, staging)
+        shutil.rmtree(old, ignore_errors=True)
+        if target.exists():
+            target.rename(old)  # fails if the tool is running; nothing is lost
+        try:
+            staging.rename(target)
+        except OSError:
+            if old.exists():
+                old.rename(target)
+            raise
+        shutil.rmtree(old, ignore_errors=True)
         if not config.is_installed(key):
             raise RuntimeError(f"{config.tool_path(key).name} was not found")
+        remember(key, url)
         after_install(key, downloads)
     except Exception as error:  # one failed tool must not stop the others
         emit(f"  Failed: {error}")
@@ -135,12 +187,10 @@ def install(key):
     return True
 
 
-def setup(keys):
+def setup(keys, update=False):
     if sys.platform != "win32":
         emit("Setup currently supports Windows only.")
         return False
     config.WORKSPACE.mkdir(parents=True, exist_ok=True)
-    results = [install(key) for key in keys]
-    if config.has_install():
-        config.save({"setup_done": True})
+    results = [install(key, update) for key in keys]
     return all(results)
