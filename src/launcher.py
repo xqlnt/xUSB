@@ -1,7 +1,9 @@
 """Starts the portable tools, keeping their settings on the drive."""
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import config
 
@@ -11,8 +13,10 @@ TERMINAL_SCRIPT = r"""@echo off
 title DEV-USB Terminal
 set "ROOT=%~dp0"
 if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
-set "PATH=%ROOT%\bin\python;%ROOT%\bin\python\Scripts;%ROOT%\bin\git\cmd;%PATH%"
+set "DEVUSB_ROOT=%ROOT%"
+set "PATH=%ROOT%\bin\python;%ROOT%\bin\python\Scripts;%ROOT%\bin\git\cmd;%ROOT%\bin\mingw\bin;%ROOT%\bin\cmake\bin;%ROOT%\bin\ninja;%PATH%"
 set "HOME=%ROOT%\data\home"
+set "PYTHONNOUSERSITE=1"
 set "PIP_CACHE_DIR=%ROOT%\data\pip-cache"
 if not exist "%HOME%" mkdir "%HOME%"
 if not exist "%ROOT%\workspace" mkdir "%ROOT%\workspace"
@@ -23,32 +27,48 @@ set "GIT_CONFIG_KEY_0=safe.directory"
 set "GIT_CONFIG_VALUE_0=%GROOT%/workspace/*"
 cd /d "%ROOT%\workspace"
 doskey getrepo=git clone $*
-doskey getpkg=python -m pip install $*
-doskey pkgs=python -m pip list
+doskey getpkg=python "%ROOT%\lib\getpkg.py" $*
+doskey pkgs=python "%ROOT%\lib\getpkg.py" --list
 echo.
-echo  DEV-USB Terminal - download repos and packages
+echo  DEV-USB Terminal - repos, packages and build tools
 echo.
-echo    getrepo ^<url^>   clone a repo into workspace
-echo    getpkg  ^<name^>  install a Python package
-echo    pkgs              list installed packages
+echo    getrepo ^<url^>              clone a repo into workspace
+echo    getpkg ^<name^>              install a Python package or a tool
+echo    getpkg --python ^<name^>     install a Python package
+echo    getpkg --tool ^<name^>       install a tool: cmake, ninja, gcc/make
+echo    getpkg --update [name]      update packages and tools
+echo    getpkg --list               show what is installed
 echo.
 """
 
 
-def write_terminal_script():
+def source_dir():
+    """Folder holding this program's .py files (bundled inside the exe)."""
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "src"
+    return Path(__file__).resolve().parent
+
+
+def prepare():
+    """Write terminal.cmd and copy the helper scripts that getpkg needs."""
     config.ROOT.mkdir(parents=True, exist_ok=True)
     path = config.ROOT / "terminal.cmd"
     path.write_text(TERMINAL_SCRIPT.replace("\n", "\r\n"), encoding="ascii")
+    lib = config.ROOT / "lib"
+    lib.mkdir(exist_ok=True)
+    for script in source_dir().glob("*.py"):
+        shutil.copy2(script, lib / script.name)
     return path
 
 
 def environment():
     env = os.environ.copy()
-    paths = [config.BIN / "python", config.BIN / "git" / "cmd"]
+    paths = [config.BIN / folder for folder in config.PATH_DIRS]
     env["PATH"] = os.pathsep.join([str(p) for p in paths] + [env.get("PATH", "")])
     home = config.DATA / "home"
     home.mkdir(parents=True, exist_ok=True)
     env["HOME"] = str(home)  # Git settings stay on the drive
+    env["PYTHONNOUSERSITE"] = "1"  # never touch the PC's own Python packages
     env["GIT_CONFIG_COUNT"] = "1"
     env["GIT_CONFIG_KEY_0"] = "safe.directory"
     env["GIT_CONFIG_VALUE_0"] = config.WORKSPACE.as_posix() + "/*"
@@ -57,7 +77,7 @@ def environment():
 
 def open_terminal():
     """A separate console for cloning repos and installing packages."""
-    script = write_terminal_script()
+    script = prepare()
     subprocess.Popen(f'cmd.exe /k "{script}"', cwd=config.ROOT,
                      creationflags=NEW_CONSOLE)
 

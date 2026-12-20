@@ -57,7 +57,7 @@ def main():
         if choice == "0":
             break
         if show_setup and choice == "1":
-            installer.setup(list(config.TOOLS))
+            installer.setup(list(config.DEFAULT))
         elif show_setup and choice == "2":
             custom_setup()
         elif not show_setup and choice in LAUNCHERS:
