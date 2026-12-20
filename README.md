@@ -33,7 +33,7 @@ C/C++ toolchain. CMake and Ninja are optional (see `getpkg` below).
 ## Repo / Package Terminal
 
 The **Repo / Package Terminal** button opens a separate console (or run
-`terminal.cmd`) with Python, Git, gcc, make, CMake and Ninja on `PATH`
+`terminal.cmd`, double-click works too) with Python, Git, gcc, make, CMake and Ninja on `PATH`
 and all settings kept on the drive.
 
 | Command                       | What it does                                  |
