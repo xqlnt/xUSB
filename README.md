@@ -108,6 +108,25 @@ Notes:
 - Repos cloned into `workspace/` are marked as safe for Git, because
   exFAT does not record file owners.
 
+## Logins
+
+Logins made inside xUSB stay on the drive, so they follow it to other PCs:
+
+- **Git:** `data/home/.gitconfig` makes Git use its `store` helper, so
+  your username and token are kept in `data/home/.git-credentials`
+  instead of the PC's Credential Manager. Log in once on the USB.
+- **npm:** `npm login` writes to `data/npmrc`.
+- **Cargo and Go:** their settings live under `bin/rust` and `data/go`.
+
+Two things to know:
+
+- The credentials file is plain text on the drive. Anyone who has the USB
+  can read it, so use a token with the fewest rights and remove
+  `data/home/.git-credentials` before lending the drive.
+- The browser's saved passwords and cookies do **not** carry to another
+  PC: Chromium encrypts them with the Windows account of the PC they
+  were saved on. Use a password manager extension for logins you need everywhere.
+
 ## Updating
 
 - **Tools:** press **Update tools** in the launcher, or run
