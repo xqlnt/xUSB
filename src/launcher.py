@@ -40,6 +40,8 @@ set "GROOT=%ROOT:\=/%"
 set "GIT_CONFIG_COUNT=1"
 set "GIT_CONFIG_KEY_0=safe.directory"
 set "GIT_CONFIG_VALUE_0=%GROOT%/workspace/*"
+rem Logins stay on the drive: npm here, Git through data\home\.gitconfig.
+set "NPM_CONFIG_USERCONFIG=%ROOT%\data\npmrc"
 cd /d "%ROOT%\workspace"
 doskey getrepo=git clone $*
 doskey getpkg=python "%ROOT%\lib\getpkg.py" $*
@@ -64,11 +66,32 @@ def source_dir():
     return Path(__file__).resolve().parent
 
 
+GIT_CREDENTIALS = """# xUSB: remember Git logins on the drive instead of in the PC's own
+# Credential Manager, so they follow the USB to other computers.
+[credential]
+\thelper =
+\thelper = store
+"""
+
+
+def keep_git_logins():
+    """HOME points at data/home, so `store` keeps data/home/.git-credentials."""
+    home = config.DATA / "home"
+    home.mkdir(parents=True, exist_ok=True)
+    gitconfig = home / ".gitconfig"
+    text = gitconfig.read_text(encoding="utf-8") if gitconfig.exists() else ""
+    if "# xUSB: remember Git logins" not in text:
+        if text and not text.endswith("\n"):
+            text += "\n"
+        gitconfig.write_text(text + GIT_CREDENTIALS, encoding="utf-8", newline="\n")
+
+
 def prepare():
     """Write terminal.cmd and copy the helper scripts that getpkg needs."""
     config.ROOT.mkdir(parents=True, exist_ok=True)
     path = config.ROOT / "terminal.cmd"
     path.write_bytes(TERMINAL_SCRIPT.replace("\n", "\r\n").encode("ascii"))
+    keep_git_logins()
     lib = config.ROOT / "lib"
     lib.mkdir(exist_ok=True)
     for script in source_dir().glob("*.py"):
@@ -93,6 +116,7 @@ def environment():
     env["GIT_CONFIG_COUNT"] = "1"
     env["GIT_CONFIG_KEY_0"] = "safe.directory"
     env["GIT_CONFIG_VALUE_0"] = config.WORKSPACE.as_posix() + "/*"
+    env["NPM_CONFIG_USERCONFIG"] = str(config.DATA / "npmrc")
     return env
 
 
